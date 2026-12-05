@@ -324,16 +324,7 @@ func (cl *funcCompiler) compileIndexExpr(dst ir.Slot, e *ast.IndexExpr) {
 		op = bytecode.OpStrIndex
 	case typeIsSlice(typ):
 		elemType := typ.Underlying().(*types.Slice).Elem()
-		switch {
-		case typeIsInt(elemType), typeIsFloat(elemType):
-			op = bytecode.OpSliceIndexScalar64
-		case typeIsBool(elemType), typeIsByte(elemType):
-			op = bytecode.OpSliceIndexScalar8
-		case typeIsString(elemType):
-			op = bytecode.OpSliceIndexStr
-		case typeIsPtr(elemType):
-			op = bytecode.OpSliceIndexPtr
-		}
+		op = sliceIndexOp(elemType)
 	}
 	if op == bytecode.OpInvalid {
 		panic(cl.errorf(e.X, "can't compile indexing of %s", typ))
@@ -362,6 +353,11 @@ func (cl *funcCompiler) compileIntConv(dst ir.Slot, call *ast.CallExpr) {
 	if typeIsInt(typ) || typeIsByte(typ) {
 		xslot := cl.compileTempExpr(x)
 		cl.emit2(bytecode.OpMove, dst, xslot)
+		return
+	}
+	if typeIsFloat(typ) {
+		xslot := cl.compileTempExpr(x)
+		cl.emit2(bytecode.OpConvFloatToInt, dst, xslot)
 		return
 	}
 	panic(cl.errorf(call.Args[0], "can't convert %s to int", typ))
@@ -620,6 +616,9 @@ func (cl *funcCompiler) compileCallVariadicArgs(args []ast.Expr, variadicArgType
 		case typeIsInterface(argType):
 			cl.emit1(bytecode.OpPushVariadicInterfaceArg, slots[i])
 		case typeIsPtr(argType):
+			if !typeIsPtr(variadicArgType) {
+				panic(cl.errorf(arg, "can't pass %s typed variadic arg", argType.String()))
+			}
 			cl.emit1(bytecode.OpPushVariadicPtrArg, slots[i])
 		default:
 			panic(cl.errorf(arg, "can't pass %s typed variadic arg", argType.String()))

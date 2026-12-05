@@ -50,8 +50,7 @@ func (cl *funcCompiler) compileSwitchStmt(stmt *ast.SwitchStmt) {
 
 	cl.scope.Enter()
 
-	cl.scope.PushVar("auto$switchtag")
-	scl.tagslot = cl.allocTemp()
+	scl.tagslot = cl.allocScopeTemp("auto$switchtag")
 
 	cl.CompileExpr(scl.tagslot, stmt.Tag)
 	labelBreak := cl.newLabel()

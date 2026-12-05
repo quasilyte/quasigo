@@ -54,6 +54,8 @@ func (builder *blocksBuilder) Build() []ir.Block {
 		seenBlockInst = true
 
 		switch inst.Op {
+		case bytecode.OpRangeNextScalar8, bytecode.OpRangeNextScalar64, bytecode.OpRangeNextStr, bytecode.OpRangeNextPtr:
+			fallthrough
 		case bytecode.OpJump, bytecode.OpJumpZero, bytecode.OpJumpNotZero:
 			fallthrough
 		case bytecode.OpReturnZero, bytecode.OpReturnOne, bytecode.OpReturnVoid:

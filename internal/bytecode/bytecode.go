@@ -16,12 +16,20 @@ func (op Op) Args() []Argument {
 }
 
 func (op Op) IsJump() bool {
-	switch op {
-	case OpJump, OpJumpNotZero, OpJumpZero, OpJumpTable:
+	if op == OpJumpTable {
 		return true
-	default:
-		return false
 	}
+	_, ok := op.JumpOffsetArg()
+	return ok
+}
+
+func (op Op) JumpOffsetArg() (Argument, bool) {
+	for _, arg := range op.Args() {
+		if arg.Kind == ArgOffset {
+			return arg, true
+		}
+	}
+	return Argument{}, false
 }
 
 // IsCall reports whether op calls a function that is allowed to have side effects.

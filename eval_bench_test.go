@@ -347,6 +347,48 @@ func BenchmarkEval(b *testing.B) {
 	}
 }
 
+func BenchmarkRange(b *testing.B) {
+	xs := make([]int, 1024)
+	for i := range xs {
+		xs[i] = i
+	}
+
+	cases := []struct {
+		name string
+		src  string
+	}{
+		{
+			name: `RangeValue`,
+			src:  `sum := 0; for _, x := range xs { sum += x }; return sum`,
+		},
+		{
+			name: `RangeIndexValue`,
+			src:  `sum := 0; for i, x := range xs { sum += i + x }; return sum`,
+		},
+		{
+			name: `RangeIndex`,
+			src:  `sum := 0; for i := range xs { sum += i }; return sum`,
+		},
+		{
+			name: `ForValue`,
+			src:  `sum := 0; for i := 0; i < len(xs); i++ { sum += xs[i] }; return sum`,
+		},
+	}
+
+	for _, test := range cases {
+		test := test
+		b.Run(test.name, func(b *testing.B) {
+			env, compiled := compileBenchFunc(b, `xs []int`, test.src)
+			evalEnv := env.GetEvalEnv(2 * 4096)
+			bindArgs(evalEnv, xs)
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				_ = quasigo.Call(evalEnv, compiled)
+			}
+		})
+	}
+}
+
 func compileBenchFunc(t testing.TB, paramsSig, bodySrc string) (*quasigo.Env, quasigo.Func) {
 	makePackageSource := func(body string) string {
 		return `

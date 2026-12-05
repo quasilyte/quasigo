@@ -90,6 +90,11 @@ var opcodePrototypes = []opcodeProto{
 	{"JumpNotZero", "op offset:offset cond:rslot"},
 	{"JumpTable", "op value:rslot"},
 
+	{"RangeNextScalar8", "op dst:wslot slice:rslot index:rwslot offset:offset"},
+	{"RangeNextScalar64", "op dst:wslot slice:rslot index:rwslot offset:offset"},
+	{"RangeNextStr", "op dst:wslot slice:rslot index:rwslot offset:offset"},
+	{"RangeNextPtr", "op dst:wslot slice:rslot index:rwslot offset:offset"},
+
 	{"Call", "op dst:wslot fn:funcid"},
 	{"CallRecur", "op dst:wslot"},
 	{"CallRecurVoid", "op"},
@@ -126,6 +131,7 @@ var opcodePrototypes = []opcodeProto{
 	{"FloatNeg", "op dst:wslot x:rslot"},
 
 	{"ConvIntToFloat", "op dst:wslot x:rslot"},
+	{"ConvFloatToInt", "op dst:wslot x:rslot"},
 }
 
 type opcodeProto struct {
@@ -244,7 +250,9 @@ func decodeEnc(enc string) encodingInfo {
 
 		switch typ {
 		case "wslot", "rwslot":
-			if i != 0 {
+			if i == 0 {
+				hasDst = true
+			} else if typ == "wslot" {
 				panic(fmt.Sprintf("parse %s: dst arg at i=%d", enc, i))
 			}
 			if typ == "wslot" {
@@ -252,7 +260,6 @@ func decodeEnc(enc string) encodingInfo {
 			} else {
 				argFlagList = append(argFlagList, "FlagIsWrite", "FlagIsRead")
 			}
-			hasDst = true
 			argType = "ArgSlot"
 			encType = "u8"
 			argWidth = 1

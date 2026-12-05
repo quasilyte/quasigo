@@ -120,6 +120,36 @@ func typeIsByteSlice(typ types.Type) bool {
 	return ok && typeIsByte(slice.Elem())
 }
 
+func sliceIndexOp(elemType types.Type) bytecode.Op {
+	switch {
+	case typeIsInt(elemType), typeIsFloat(elemType):
+		return bytecode.OpSliceIndexScalar64
+	case typeIsBool(elemType), typeIsByte(elemType):
+		return bytecode.OpSliceIndexScalar8
+	case typeIsString(elemType):
+		return bytecode.OpSliceIndexStr
+	case typeIsPtr(elemType):
+		return bytecode.OpSliceIndexPtr
+	default:
+		return bytecode.OpInvalid
+	}
+}
+
+func sliceRangeNextOp(indexOp bytecode.Op) bytecode.Op {
+	switch indexOp {
+	case bytecode.OpSliceIndexScalar8:
+		return bytecode.OpRangeNextScalar8
+	case bytecode.OpSliceIndexScalar64:
+		return bytecode.OpRangeNextScalar64
+	case bytecode.OpSliceIndexStr:
+		return bytecode.OpRangeNextStr
+	case bytecode.OpSliceIndexPtr:
+		return bytecode.OpRangeNextPtr
+	default:
+		panic("unexpected slice index op")
+	}
+}
+
 func typeIsString(typ types.Type) bool {
 	basic, ok := typ.Underlying().(*types.Basic)
 	if !ok {

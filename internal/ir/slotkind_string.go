@@ -21,8 +21,9 @@ const _SlotKind_name = "InvalidCallArgParamTempUniqDiscard"
 var _SlotKind_index = [...]uint8{0, 7, 14, 19, 23, 27, 34}
 
 func (i SlotKind) String() string {
-	if i >= SlotKind(len(_SlotKind_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_SlotKind_index)-1 {
 		return "SlotKind(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _SlotKind_name[_SlotKind_index[i]:_SlotKind_index[i+1]]
+	return _SlotKind_name[_SlotKind_index[idx]:_SlotKind_index[idx+1]]
 }

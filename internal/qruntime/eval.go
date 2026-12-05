@@ -318,6 +318,51 @@ func eval(env *EvalEnv, fn *Func, slotptr *Slot) {
 				codeptr = ptradd(codeptr, 4)
 			}
 
+		case bytecode.OpRangeNextScalar8:
+			dstslot, sliceslot, indexslot := unpack8x3(codeptr, 1)
+			slice := *getslot(slotptr, sliceslot).Slice[byte]()
+			index := getslot(slotptr, indexslot).Int()
+			if index < len(slice) {
+				getslot(slotptr, dstslot).SetByte(slice[index])
+				getslot(slotptr, indexslot).Scalar++
+				codeptr = ptradd(codeptr, unpack16(codeptr, 4))
+			} else {
+				codeptr = ptradd(codeptr, 6)
+			}
+		case bytecode.OpRangeNextScalar64:
+			dstslot, sliceslot, indexslot := unpack8x3(codeptr, 1)
+			slice := *getslot(slotptr, sliceslot).Slice[uint64]()
+			index := getslot(slotptr, indexslot).Int()
+			if index < len(slice) {
+				getslot(slotptr, dstslot).Scalar = slice[index]
+				getslot(slotptr, indexslot).Scalar++
+				codeptr = ptradd(codeptr, unpack16(codeptr, 4))
+			} else {
+				codeptr = ptradd(codeptr, 6)
+			}
+		case bytecode.OpRangeNextStr:
+			dstslot, sliceslot, indexslot := unpack8x3(codeptr, 1)
+			slice := *getslot(slotptr, sliceslot).Slice[string]()
+			index := getslot(slotptr, indexslot).Int()
+			if index < len(slice) {
+				getslot(slotptr, dstslot).SetString(slice[index])
+				getslot(slotptr, indexslot).Scalar++
+				codeptr = ptradd(codeptr, unpack16(codeptr, 4))
+			} else {
+				codeptr = ptradd(codeptr, 6)
+			}
+		case bytecode.OpRangeNextPtr:
+			dstslot, sliceslot, indexslot := unpack8x3(codeptr, 1)
+			slice := getslot(slotptr, sliceslot).ptrSlice()
+			index := getslot(slotptr, indexslot).Int()
+			if index < len(slice) {
+				getslot(slotptr, dstslot).ptr = slice[index]
+				getslot(slotptr, indexslot).Scalar++
+				codeptr = ptradd(codeptr, unpack16(codeptr, 4))
+			} else {
+				codeptr = ptradd(codeptr, 6)
+			}
+
 		case bytecode.OpCall:
 			dstslot := unpack8(codeptr, 1)
 			funcid := unpack16(codeptr, 2)
@@ -474,6 +519,10 @@ func eval(env *EvalEnv, fn *Func, slotptr *Slot) {
 		case bytecode.OpConvIntToFloat:
 			dstslot, xslot := unpack8x2(codeptr, 1)
 			getslot(slotptr, dstslot).SetFloat(float64(getslot(slotptr, xslot).Int()))
+			codeptr = ptradd(codeptr, 3)
+		case bytecode.OpConvFloatToInt:
+			dstslot, xslot := unpack8x2(codeptr, 1)
+			getslot(slotptr, dstslot).SetInt(int(getslot(slotptr, xslot).Float()))
 			codeptr = ptradd(codeptr, 3)
 
 		default:

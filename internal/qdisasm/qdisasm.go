@@ -34,13 +34,11 @@ func Func(env *qruntime.Env, fn *qruntime.Func) string {
 	code := fn.Code
 	labels := make(map[int]string)
 	bytecode.Walk(code, func(pc int, op bytecode.Op) {
-		if !op.IsJump() {
+		arg, ok := op.JumpOffsetArg()
+		if !ok {
 			return
 		}
-		if op == bytecode.OpJumpTable {
-			return
-		}
-		offset := decode16(fn.Code, pc+1)
+		offset := decode16(fn.Code, pc+int(arg.Offset))
 		targetPC := pc + offset
 		if _, ok := labels[targetPC]; !ok {
 			labels[targetPC] = fmt.Sprintf("L%d", len(labels))

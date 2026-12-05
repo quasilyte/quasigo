@@ -28,6 +28,9 @@ func (cl *funcCompiler) compileStmt(stmt ast.Stmt) {
 	case *ast.AssignStmt:
 		cl.compileAssignStmt(stmt)
 
+	case *ast.DeclStmt:
+		cl.compileDeclStmt(stmt)
+
 	case *ast.IncDecStmt:
 		cl.compileIncDecStmt(stmt)
 
@@ -36,6 +39,9 @@ func (cl *funcCompiler) compileStmt(stmt ast.Stmt) {
 
 	case *ast.ForStmt:
 		cl.compileForStmt(stmt)
+
+	case *ast.RangeStmt:
+		cl.compileRangeStmt(stmt)
 
 	case *ast.ExprStmt:
 		cl.compileExprStmt(stmt)
@@ -327,6 +333,32 @@ func (cl *funcCompiler) compileAssign2(assign *ast.AssignStmt) {
 	}
 }
 
+func (cl *funcCompiler) compileDeclStmt(stmt *ast.DeclStmt) {
+	decl, ok := stmt.Decl.(*ast.GenDecl)
+	if !ok || decl.Tok != token.VAR || decl.Lparen.IsValid() || len(decl.Specs) != 1 {
+		panic(cl.errorf(stmt, "only single-variable zero-value var declarations are supported"))
+	}
+
+	spec, ok := decl.Specs[0].(*ast.ValueSpec)
+	if !ok || len(spec.Names) != 1 || len(spec.Values) != 0 || spec.Type == nil {
+		panic(cl.errorf(stmt, "only single-variable zero-value var declarations are supported"))
+	}
+
+	name := spec.Names[0]
+	if name.Name == "_" {
+		panic(cl.errorf(name, "blank variable declarations are illegal"))
+	}
+
+	typ := cl.ctx.Types.TypeOf(name)
+	if !cl.isSupportedType(typ) {
+		panic(cl.errorUnsupportedType(name, typ, "variable"))
+	}
+
+	slot := cl.allocTemp()
+	cl.scope.PushVar(name.Name)
+	cl.emit1(bytecode.OpZero, slot)
+}
+
 func (cl *funcCompiler) compileIncDecStmt(stmt *ast.IncDecStmt) {
 	varname, ok := stmt.X.(*ast.Ident)
 	if !ok {
@@ -420,6 +452,132 @@ func (cl *funcCompiler) compileForStmt(stmt *ast.ForStmt) {
 
 	cl.breakTarget = prevBreakTarget
 	cl.continueTarget = prevContinueTarget
+}
+
+func (cl *funcCompiler) compileRangeStmt(stmt *ast.RangeStmt) {
+	cl.hasLoops = true
+
+	rangeType := cl.ctx.Types.TypeOf(stmt.X)
+	sliceType, ok := rangeType.Underlying().(*types.Slice)
+	if !ok {
+		panic(cl.errorf(stmt.X, "can't range over %s: only slices are supported", rangeType))
+	}
+
+	indexOp := sliceIndexOp(sliceType.Elem())
+	if indexOp == bytecode.OpInvalid {
+		panic(cl.errorf(stmt.X, "can't range over slices with %s elements", sliceType.Elem()))
+	}
+
+	cl.scope.Enter()
+
+	// Evaluate the range expression before declaring the range variables.
+	sliceSlot := cl.allocScopeTemp("auto$rangeslice")
+	cl.compileRootExpr(sliceSlot, stmt.X)
+
+	var indexDst ir.Slot
+	var valueDst ir.Slot
+	if stmt.Key != nil {
+		key, ok := stmt.Key.(*ast.Ident)
+		if !ok {
+			panic(cl.errorf(stmt.Key, "range loop variables must be identifiers"))
+		}
+		if key.Name != "_" {
+			indexDst = cl.prepareRangeVar(key, stmt.Tok)
+		}
+	}
+	if stmt.Value != nil {
+		value, ok := stmt.Value.(*ast.Ident)
+		if !ok {
+			panic(cl.errorf(stmt.Value, "range loop variables must be identifiers"))
+		}
+		if value.Name != "_" {
+			valueDst = cl.prepareRangeVar(value, stmt.Tok)
+		}
+	}
+
+	indexSlot := cl.allocScopeTemp("auto$rangeidx")
+	cl.emit1(bytecode.OpZero, indexSlot)
+
+	labelBreak := cl.newLabel()
+	labelContinue := cl.newLabel()
+	prevBreakTarget := cl.breakTarget
+	prevContinueTarget := cl.continueTarget
+	cl.breakTarget = labelBreak
+	cl.continueTarget = labelContinue
+
+	// TODO: could use a slightly different compilation
+	// which would support all kinds of range loops provided
+	// we can either prove index var is readonly or we
+	// forbid writing to it.
+
+	if indexDst.IsInvalid() && !valueDst.IsInvalid() {
+		// An optimized for-range over values loop.
+		labelBody := cl.newLabel()
+		cl.emitJump(labelContinue)
+		cl.bindLabel(labelBody)
+		cl.compileStmt(stmt.Body)
+		cl.bindLabel(labelContinue)
+		cl.emit(ir.Inst{
+			Op:   sliceRangeNextOp(indexOp),
+			Arg0: valueDst.ToInstArg(),
+			Arg1: sliceSlot.ToInstArg(),
+			Arg2: indexSlot.ToInstArg(),
+			Arg3: ir.InstArg(labelBody.id),
+		})
+	} else {
+		var condSlot ir.Slot
+		if stmt.Tok == token.DEFINE {
+			condSlot = valueDst
+		}
+		if condSlot.IsInvalid() {
+			condSlot = cl.allocScopeTemp("auto$cond")
+		}
+		labelBody := cl.newLabel()
+		labelTest := cl.newLabel()
+		cl.emitJump(labelTest)
+		cl.bindLabel(labelBody)
+
+		if !indexDst.IsInvalid() {
+			cl.emit2(bytecode.OpMove, indexDst, indexSlot)
+		}
+		if !valueDst.IsInvalid() {
+			cl.emit3(indexOp, valueDst, sliceSlot, indexSlot)
+		}
+
+		cl.compileStmt(stmt.Body)
+		cl.bindLabel(labelContinue)
+		cl.emit1(bytecode.OpIntInc, indexSlot)
+		cl.bindLabel(labelTest)
+		cl.emit3(bytecode.OpIntLt, condSlot, indexSlot, sliceSlot)
+		cl.emitCondJump(condSlot, bytecode.OpJumpNotZero, labelBody)
+	}
+	cl.bindLabel(labelBreak)
+
+	cl.breakTarget = prevBreakTarget
+	cl.continueTarget = prevContinueTarget
+	cl.killScopeVars(cl.scope.Leave())
+}
+
+func (cl *funcCompiler) prepareRangeVar(ident *ast.Ident, tok token.Token) ir.Slot {
+	switch tok {
+	case token.DEFINE:
+		slot := cl.prepareAssignVar(ident, ident.Name, true)
+		cl.bindVar(slot, ident.Name)
+		return slot
+	case token.ASSIGN:
+		return cl.getNamedSlot(ident, ident.Name)
+	default:
+		panic(cl.errorf(ident, "invalid range assignment"))
+	}
+}
+
+// allocScopeTemp creates an internal slot whose lifetime is the current scope.
+// Unlike a regular temporary, it survives temporary blocks inside loop bodies.
+func (cl *funcCompiler) allocScopeTemp(name string) ir.Slot {
+	slot := cl.allocTemp()
+	cl.scope.PushVar(name)
+	return slot
+
 }
 
 func (cl *funcCompiler) compileExprStmt(stmt *ast.ExprStmt) {

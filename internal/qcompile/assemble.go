@@ -63,16 +63,13 @@ func (asm *assembler) Assemble(fn *ir.Func) ([]byte, error) {
 
 func (asm *assembler) linkJumps(labelOffsets *[256]uint16) {
 	bytecode.Walk(asm.code, func(pc int, op bytecode.Op) {
-		if !op.IsJump() {
+		arg, ok := op.JumpOffsetArg()
+		if !ok {
 			return
 		}
-		if op == bytecode.OpJumpTable {
-			return
-		}
-		labelID := asm.code[pc+1]
+		patchPos := pc + int(arg.Offset)
+		labelID := asm.code[patchPos]
 		targetPos := int(labelOffsets[labelID])
-		jumpOffset := targetPos - pc
-		patchPos := pc + 1
-		put16(asm.code, patchPos, jumpOffset)
+		put16(asm.code, patchPos, targetPos-pc)
 	})
 }

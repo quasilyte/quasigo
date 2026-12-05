@@ -21,6 +21,9 @@ func TestCompileError(t *testing.T) {
 			src: `return manyargs(0, 1, 2, 3, 4, 5, 6, 7, 8, 9)`,
 			err: `native funcs can't have more than 6 args, got 10`,
 		},
+		{
+			src: `for i := range xs { { i := 99; i++ }; println(i) }; return nil`,
+		},
 
 		{
 			src: `return If(b, 1, 2)`,
@@ -69,7 +72,7 @@ func TestCompileError(t *testing.T) {
 		  package ` + testPackage + `
 		  func add1(x int) int { return x + 1 }
 		  func concat(s1, s2 string) string { return s1 + s2 }
-		  func f(i int, s string, b bool, err error) any {
+		  func f(i int, s string, b bool, err error, xs []int) any {
 			` + body + `
 		  }
 		  func imul(x, y int) int
@@ -172,6 +175,15 @@ func TestCompileErrorMultiResult(t *testing.T) {
 		{
 			src: `func f() int { a, b := 1, 2; return a + b }`,
 			err: `only single right operand is allowed in assignments`,
+		},
+
+		{
+			src: `func f() int { var x, y int; return x + y }`,
+			err: `only single-variable zero-value var declarations are supported`,
+		},
+		{
+			src: `func f() int { var x int = 0; return x }`,
+			err: `only single-variable zero-value var declarations are supported`,
 		},
 
 		{

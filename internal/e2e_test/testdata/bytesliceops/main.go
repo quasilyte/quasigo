@@ -1,9 +1,8 @@
 package main
 
 func printBytes(b []byte) {
-	// TODO: use range stmt.
-	for i := 0; i < len(b); i++ {
-		println(b[i])
+	for _, x := range b {
+		println(x)
 	}
 }
 

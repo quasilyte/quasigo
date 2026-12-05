@@ -18,8 +18,9 @@ const _PseudoOp_name = "UnsetLabelVarKill"
 var _PseudoOp_index = [...]uint8{0, 5, 10, 17}
 
 func (i PseudoOp) String() string {
-	if i >= PseudoOp(len(_PseudoOp_index)-1) {
+	idx := int(i) - 0
+	if i < 0 || idx >= len(_PseudoOp_index)-1 {
 		return "PseudoOp(" + strconv.FormatInt(int64(i), 10) + ")"
 	}
-	return _PseudoOp_name[_PseudoOp_index[i]:_PseudoOp_index[i+1]]
+	return _PseudoOp_name[_PseudoOp_index[idx]:_PseudoOp_index[idx+1]]
 }

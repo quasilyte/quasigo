@@ -8,6 +8,13 @@ func intToFloat(x int) float64 {
 	return float64(x)
 }
 
+// main.floatToInt code=5 frame=48 (2 slots: 1 params, 1 locals)
+//   ConvFloatToInt temp0 = x
+//   ReturnScalar temp0
+func floatToInt(x float64) int {
+	return int(x)
+}
+
 //test:disasm_both
 // main.floatadd code=6 frame=72 (3 slots: 2 params, 1 locals)
 //   FloatAdd64 temp0 = x y
@@ -136,6 +143,15 @@ func testBasicOps() {
 	println(intToFloat(438))
 	println(intToFloat(8328438))
 	println(intToFloat(9993281472773771))
+
+	println(floatToInt(0))
+	println(floatToInt(1.9))
+	println(floatToInt(-1.9))
+	println(floatToInt(0.9))
+	println(floatToInt(-0.9))
+	println(floatToInt(42.0))
+	println(floatToInt(123456789.75))
+	println(floatToInt(floatadd(1.4, 1.5)))
 }
 
 func main() {

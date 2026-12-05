@@ -185,95 +185,110 @@ const (
 	// Encoding: 0x3c value:u8 (width=2)
 	OpJumpTable Op = 60
 
-	// Encoding: 0x3d dst:u8 fn:u16 (width=4)
-	OpCall Op = 61
+	// Encoding: 0x3d dst:u8 slice:u8 index:u8 offset:i16 (width=6)
+	OpRangeNextScalar8 Op = 61
 
-	// Encoding: 0x3e dst:u8 (width=2)
-	OpCallRecur Op = 62
+	// Encoding: 0x3e dst:u8 slice:u8 index:u8 offset:i16 (width=6)
+	OpRangeNextScalar64 Op = 62
 
-	// Encoding: 0x3f (width=1)
-	OpCallRecurVoid Op = 63
+	// Encoding: 0x3f dst:u8 slice:u8 index:u8 offset:i16 (width=6)
+	OpRangeNextStr Op = 63
 
-	// Encoding: 0x40 fn:u16 (width=3)
-	OpCallVoid Op = 64
+	// Encoding: 0x40 dst:u8 slice:u8 index:u8 offset:i16 (width=6)
+	OpRangeNextPtr Op = 64
 
 	// Encoding: 0x41 dst:u8 fn:u16 (width=4)
-	OpCallNative Op = 65
+	OpCall Op = 65
 
-	// Encoding: 0x42 fn:u16 (width=3)
-	OpCallVoidNative Op = 66
+	// Encoding: 0x42 dst:u8 (width=2)
+	OpCallRecur Op = 66
 
-	// Encoding: 0x43 x:u8 (width=2)
-	OpPushVariadicBoolArg Op = 67
+	// Encoding: 0x43 (width=1)
+	OpCallRecurVoid Op = 67
 
-	// Encoding: 0x44 x:u8 (width=2)
-	OpPushVariadicFloatArg Op = 68
+	// Encoding: 0x44 fn:u16 (width=3)
+	OpCallVoid Op = 68
 
-	// Encoding: 0x45 x:u8 (width=2)
-	OpPushVariadicScalarArg Op = 69
+	// Encoding: 0x45 dst:u8 fn:u16 (width=4)
+	OpCallNative Op = 69
 
-	// Encoding: 0x46 x:u8 (width=2)
-	OpPushVariadicStrArg Op = 70
+	// Encoding: 0x46 fn:u16 (width=3)
+	OpCallVoidNative Op = 70
 
 	// Encoding: 0x47 x:u8 (width=2)
-	OpPushVariadicInterfaceArg Op = 71
+	OpPushVariadicBoolArg Op = 71
 
 	// Encoding: 0x48 x:u8 (width=2)
-	OpPushVariadicPtrArg Op = 72
+	OpPushVariadicFloatArg Op = 72
 
-	// Encoding: 0x49 (width=1)
-	OpVariadicReset Op = 73
+	// Encoding: 0x49 x:u8 (width=2)
+	OpPushVariadicScalarArg Op = 73
 
-	// Encoding: 0x4a (width=1)
-	OpReturnVoid Op = 74
+	// Encoding: 0x4a x:u8 (width=2)
+	OpPushVariadicStrArg Op = 74
 
-	// Encoding: 0x4b (width=1)
-	OpReturnZero Op = 75
+	// Encoding: 0x4b x:u8 (width=2)
+	OpPushVariadicInterfaceArg Op = 75
 
-	// Encoding: 0x4c (width=1)
-	OpReturnOne Op = 76
+	// Encoding: 0x4c x:u8 (width=2)
+	OpPushVariadicPtrArg Op = 76
 
-	// Encoding: 0x4d x:u8 (width=2)
-	OpReturnStr Op = 77
+	// Encoding: 0x4d (width=1)
+	OpVariadicReset Op = 77
 
-	// Encoding: 0x4e x:u8 (width=2)
-	OpReturnScalar Op = 78
+	// Encoding: 0x4e (width=1)
+	OpReturnVoid Op = 78
 
-	// Encoding: 0x4f x:u8 (width=2)
-	OpReturn Op = 79
+	// Encoding: 0x4f (width=1)
+	OpReturnZero Op = 79
 
-	// Encoding: 0x50 x:u8 y:u8 (width=3)
-	OpReturn2 Op = 80
+	// Encoding: 0x50 (width=1)
+	OpReturnOne Op = 80
 
-	// Encoding: 0x51 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatAdd64 Op = 81
+	// Encoding: 0x51 x:u8 (width=2)
+	OpReturnStr Op = 81
 
-	// Encoding: 0x52 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatSub64 Op = 82
+	// Encoding: 0x52 x:u8 (width=2)
+	OpReturnScalar Op = 82
 
-	// Encoding: 0x53 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatMul64 Op = 83
+	// Encoding: 0x53 x:u8 (width=2)
+	OpReturn Op = 83
 
-	// Encoding: 0x54 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatDiv64 Op = 84
+	// Encoding: 0x54 x:u8 y:u8 (width=3)
+	OpReturn2 Op = 84
 
 	// Encoding: 0x55 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatGt Op = 85
+	OpFloatAdd64 Op = 85
 
 	// Encoding: 0x56 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatGtEq Op = 86
+	OpFloatSub64 Op = 86
 
 	// Encoding: 0x57 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatLt Op = 87
+	OpFloatMul64 Op = 87
 
 	// Encoding: 0x58 dst:u8 x:u8 y:u8 (width=4)
-	OpFloatLtEq Op = 88
+	OpFloatDiv64 Op = 88
 
-	// Encoding: 0x59 dst:u8 x:u8 (width=3)
-	OpFloatNeg Op = 89
+	// Encoding: 0x59 dst:u8 x:u8 y:u8 (width=4)
+	OpFloatGt Op = 89
 
-	// Encoding: 0x5a dst:u8 x:u8 (width=3)
-	OpConvIntToFloat Op = 90
+	// Encoding: 0x5a dst:u8 x:u8 y:u8 (width=4)
+	OpFloatGtEq Op = 90
+
+	// Encoding: 0x5b dst:u8 x:u8 y:u8 (width=4)
+	OpFloatLt Op = 91
+
+	// Encoding: 0x5c dst:u8 x:u8 y:u8 (width=4)
+	OpFloatLtEq Op = 92
+
+	// Encoding: 0x5d dst:u8 x:u8 (width=3)
+	OpFloatNeg Op = 93
+
+	// Encoding: 0x5e dst:u8 x:u8 (width=3)
+	OpConvIntToFloat Op = 94
+
+	// Encoding: 0x5f dst:u8 x:u8 (width=3)
+	OpConvFloatToInt Op = 95
 )
 
 var opcodeInfoTable = [256]OpcodeInfo{
@@ -735,6 +750,42 @@ var opcodeInfoTable = [256]OpcodeInfo{
 		Args: []Argument{
 			{Name: "value", Kind: ArgSlot, Offset: 1, Flags: FlagIsRead}},
 	},
+	OpRangeNextScalar8: {
+		Width: 6,
+		Flags: FlagHasDst,
+		Args: []Argument{
+			{Name: "dst", Kind: ArgSlot, Offset: 1, Flags: FlagIsWrite},
+			{Name: "slice", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead},
+			{Name: "index", Kind: ArgSlot, Offset: 3, Flags: FlagIsWrite | FlagIsRead},
+			{Name: "offset", Kind: ArgOffset, Offset: 4, Flags: 0}},
+	},
+	OpRangeNextScalar64: {
+		Width: 6,
+		Flags: FlagHasDst,
+		Args: []Argument{
+			{Name: "dst", Kind: ArgSlot, Offset: 1, Flags: FlagIsWrite},
+			{Name: "slice", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead},
+			{Name: "index", Kind: ArgSlot, Offset: 3, Flags: FlagIsWrite | FlagIsRead},
+			{Name: "offset", Kind: ArgOffset, Offset: 4, Flags: 0}},
+	},
+	OpRangeNextStr: {
+		Width: 6,
+		Flags: FlagHasDst,
+		Args: []Argument{
+			{Name: "dst", Kind: ArgSlot, Offset: 1, Flags: FlagIsWrite},
+			{Name: "slice", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead},
+			{Name: "index", Kind: ArgSlot, Offset: 3, Flags: FlagIsWrite | FlagIsRead},
+			{Name: "offset", Kind: ArgOffset, Offset: 4, Flags: 0}},
+	},
+	OpRangeNextPtr: {
+		Width: 6,
+		Flags: FlagHasDst,
+		Args: []Argument{
+			{Name: "dst", Kind: ArgSlot, Offset: 1, Flags: FlagIsWrite},
+			{Name: "slice", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead},
+			{Name: "index", Kind: ArgSlot, Offset: 3, Flags: FlagIsWrite | FlagIsRead},
+			{Name: "offset", Kind: ArgOffset, Offset: 4, Flags: 0}},
+	},
 	OpCall: {
 		Width: 4,
 		Flags: FlagHasDst,
@@ -925,6 +976,13 @@ var opcodeInfoTable = [256]OpcodeInfo{
 			{Name: "x", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead}},
 	},
 	OpConvIntToFloat: {
+		Width: 3,
+		Flags: FlagHasDst,
+		Args: []Argument{
+			{Name: "dst", Kind: ArgSlot, Offset: 1, Flags: FlagIsWrite},
+			{Name: "x", Kind: ArgSlot, Offset: 2, Flags: FlagIsRead}},
+	},
+	OpConvFloatToInt: {
 		Width: 3,
 		Flags: FlagHasDst,
 		Args: []Argument{

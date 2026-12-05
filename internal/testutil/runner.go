@@ -631,6 +631,9 @@ func importEvalTest(env *quasigo.Env) {
 	env.AddNativeFunc(pkgPath, `NewPoints`, func(ctx qnative.CallContext) {
 		ctx.SetSliceResult(evaltest.NewPoints(ctx.IntArg(0)))
 	})
+	env.AddNativeFunc(pkgPath, `NewStrings`, func(ctx qnative.CallContext) {
+		ctx.SetSliceResult(evaltest.NewStrings())
+	})
 	env.AddNativeFunc(pkgPath, `SumX`, func(ctx qnative.CallContext) {
 		ctx.SetIntResult(evaltest.SumX(ctx.SliceArg[*evaltest.Point](0)))
 	})
