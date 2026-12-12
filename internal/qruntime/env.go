@@ -39,8 +39,12 @@ func InitEnv(env *Env) {
 	env.Debug = NewDebugInfo()
 
 	env.AddNativeFunc("builtin", "makeSlice", nativeMakeSlice)
+	env.AddNativeFunc("builtin", "makePtrSlice", nativeMakePtrSlice)
+	env.AddNativeFunc("builtin", "makeStringSlice", nativeMakeStringSlice)
 	env.AddNativeFunc("builtin", "append8", nativeAppend8)
 	env.AddNativeFunc("builtin", "append64", nativeAppend64)
+	env.AddNativeFunc("builtin", "appendPtr", nativeAppendPtr)
+	env.AddNativeFunc("builtin", "appendString", nativeAppendString)
 	env.AddNativeFunc("builtin", "bytesToString", nativeBytesToString)
 }
 

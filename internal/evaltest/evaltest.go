@@ -57,8 +57,6 @@ func NewPoint(x, y int) *Point {
 	return &Point{X: x, Y: y}
 }
 
-func NewStrings() []string { return []string{"a", "b"} }
-
 func NewPoints(n int) []*Point {
 	points := make([]*Point, n)
 	for i := range points {

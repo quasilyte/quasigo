@@ -535,21 +535,30 @@ func (cl *funcCompiler) compileBuiltinCall(dst ir.Slot, fn *ast.Ident, call *ast
 
 func (cl *funcCompiler) compileAppendCall(dst ir.Slot, call *ast.CallExpr) {
 	sliceType := cl.ctx.Types.TypeOf(call).Underlying().(*types.Slice)
-	if !typeIsScalar(sliceType.Elem()) {
-		panic(cl.errorf(call.Args[0], "can't append() to a slice with non-scalar elems yet"))
+	if !cl.isSupportedSliceElemType(sliceType.Elem()) {
+		panic(cl.errorf(call.Args[0], "can't append() to this slice type yet"))
 	}
 	if len(call.Args) != 2 {
 		panic(cl.errorf(call.Args[0], "can only compile the 2-arguments form of append()"))
 	}
+
 	var funcName string
-	switch cl.ctx.Sizes.Sizeof(sliceType.Elem()) {
-	case 1:
-		funcName = "append8"
-	case 8:
-		funcName = "append64"
-	default:
-		panic(cl.errorf(call.Args[0], "can't append to a slice with elem type %s", sliceType.Elem()))
+	switch {
+	case typeIsScalar(sliceType.Elem()):
+		switch cl.ctx.Sizes.Sizeof(sliceType.Elem()) {
+		case 1:
+			funcName = "append8"
+		case 8:
+			funcName = "append64"
+		default:
+			panic(cl.errorf(call.Args[0], "can't append to a slice with elem type %s", sliceType.Elem()))
+		}
+	case typeIsPtr(sliceType.Elem()):
+		funcName = "appendPtr"
+	case typeIsString(sliceType.Elem()):
+		funcName = "appendString"
 	}
+
 	cl.compileCallArgs(nil, call.Args, nil, nil)
 	key := qruntime.FuncKey{Qualifier: "builtin", Name: funcName}
 	if !cl.compileNativeCall(dst, key) {
@@ -562,26 +571,45 @@ func (cl *funcCompiler) compileMakeCall(dst ir.Slot, call *ast.CallExpr) {
 	if !ok {
 		panic(cl.errorf(call.Args[0], "can't make() a non-slice type yet"))
 	}
+
+	if !cl.isSupportedSliceElemType(sliceType.Elem()) {
+		panic(cl.errorf(call.Args[0], "can't make() a slice of %s", sliceType.Elem()))
+	}
+
 	var funcName string
-	if !typeIsScalar(sliceType.Elem()) {
-		panic(cl.errorf(call.Args[0], "can't make() a slice with non-scalar elems yet"))
+	switch {
+	case typeIsScalar(sliceType.Elem()):
+		funcName = "makeSlice"
+	case typeIsPtr(sliceType.Elem()):
+		funcName = "makePtrSlice"
+	case typeIsString(sliceType.Elem()):
+		funcName = "makeStringSlice"
+	default:
+		panic("internal error: slice elem type not covered")
 	}
-	funcName = "makeSlice"
 
-	elemSize := cl.ctx.Sizes.Sizeof(sliceType.Elem())
+	args := make([]ast.Expr, 0, 3)
 
-	var args []ast.Expr
-	elemSizeArg := &ast.BasicLit{
-		Kind:     token.INT,
-		Value:    strconv.FormatInt(elemSize, 10),
-		ValuePos: call.Args[1].Pos(),
-	}
-	if len(call.Args) == 2 {
-		args = []ast.Expr{elemSizeArg, call.Args[1], call.Args[1]}
+	if typeIsPtr(sliceType.Elem()) || typeIsString(sliceType.Elem()) {
+		// The ptr/string slice making doesn't need a size arg.
+		args = append(args, call.Args[1:]...)
 	} else {
-		args = []ast.Expr{elemSizeArg, call.Args[1], call.Args[2]}
-
+		elemSize := cl.ctx.Sizes.Sizeof(sliceType.Elem())
+		elemSizeArg := &ast.BasicLit{
+			Kind:     token.INT,
+			Value:    strconv.FormatInt(elemSize, 10),
+			ValuePos: call.Args[1].Pos(),
+		}
+		args = append(args, elemSizeArg)
+		args = append(args, call.Args[1:]...)
 	}
+
+	// It's make([]T, lenArg) or make([]T, lenArg, capArg).
+	if len(call.Args) == 2 {
+		// Cap arg is initialized to len arg.
+		args = append(args, call.Args[1])
+	}
+
 	cl.compileCallArgs(nil, args, nil, nil)
 	key := qruntime.FuncKey{Qualifier: "builtin", Name: funcName}
 	if !cl.compileNativeCall(dst, key) {

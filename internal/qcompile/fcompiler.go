@@ -307,6 +307,17 @@ func (cl *funcCompiler) isUncondJump(op bytecode.Op) bool {
 	}
 }
 
+func (cl *funcCompiler) isSupportedSliceElemType(typ types.Type) bool {
+	if typeIsString(typ) || typeIsScalar(typ) {
+		return true
+	}
+	if ptrType, ok := typ.Underlying().(*types.Pointer); ok {
+		_, isStruct := ptrType.Elem().Underlying().(*types.Struct)
+		return isStruct
+	}
+	return false
+}
+
 func (cl *funcCompiler) isSupportedType(typ types.Type) bool {
 	if typ == voidType {
 		return true

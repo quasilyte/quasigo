@@ -149,7 +149,10 @@ func main() {
 	}
 
 	println("string slice")
-	for _, s := range evaltest.NewStrings() {
+	sslice := make([]string, 0, 2)
+	sslice = append(sslice, "a")
+	sslice = append(sslice, "bbbb")
+	for _, s := range sslice {
 		println(s)
 	}
 
